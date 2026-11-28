@@ -1,0 +1,58 @@
+# Minimal build: an off-the-shelf ESP32-C3 SuperMini wired straight to the
+# WV8840C accessory ("COM") port with three jumpers. No level shifter or
+# passives are needed; the valve board already carries them.
+#
+#   GPIO4  TX  -->  COM pin 1 (RX)
+#   GPIO5  RX  <--  COM pin 2 (TX)
+#   GND        ---  COM pin 3 (GND)
+#
+# GPIO10 is the unused placeholder TX for the RX-only UART; leave it
+# unconnected. It replaces the GPIO9 default because GPIO9 is the C3's BOOT
+# strapping pin and is wired to the BOOT button on the SuperMini.
+
+substitutions:
+  uart_tx: GPIO4
+  uart_rx: GPIO5
+  uart_dummy_tx: GPIO10
+  modbus_id: modbus1
+
+esphome:
+  name: wv8840c
+  friendly_name: WV8840C Water Heater Control
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+packages:
+  remote_package:
+    url: https://github.com/russdill/resideo
+    ref: main
+    refresh: 5min
+    files:
+      - packages/modbus-esp32c3.yaml
+      - packages/wv8840c-modbus.yaml
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    entity_category: "diagnostic"
+
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: "diagnostic"
